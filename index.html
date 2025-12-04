@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · Masajes & Depilación</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --naranja-claro: #faf4f0;
+      --naranja-apagado: #c0ab95;
+      --negro: #0b0b0b;
+      --muted: #6b6b6b;
+      --card-radius: 14px;
+    }
+
+    *{box-sizing:border-box}
+    html, body { overflow-x: hidden; } /* evita scroll horizontal si queda algún píxel fuera */
+    body{
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      color:var(--negro);
+      background:#fff;
+      padding-top:100px; /* espacio para top bar */
+    }
+
+    /* Top rectangle */
+    .top-rect{
+      position:fixed;left:0;right:0;top:0;height:90px;
+      background: linear-gradient(90deg,var(--naranja-claro),var(--naranja-apagado));
+      z-index:1080;display:flex;align-items:center;box-shadow:0 6px 20px rgba(11,11,11,0.06);
+      transition:height .28s ease, background .28s ease, backdrop-filter .28s ease,padding .28s ease;
+      padding:0 0;
+    }
+    .top-rect .container{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
+    /* Shrink: same colors but transparent */
+    .top-rect.shrink{height:72px;background:linear-gradient(90deg, rgba(250,244,240,0.6), rgba(192,171,149,0.6));backdrop-filter:blur(6px)}
+
+    .top-rect .brand{display:flex;align-items:center;gap:.7rem}
+    .top-rect .brand img{height:72px;width:auto;transition:height .25s ease}
+    .top-rect.shrink .brand img{height:52px}
+
+    .top-rect .links a{color:var(--negro);font-weight:600;margin-left:1rem;text-decoration:none}
+
+    /* HERO full-bleed seguro: ocupa la pantalla pero evita overflow lateral */
+    .hero-full{
+      position:relative;
+      width:100vw;
+      margin-left:calc(50% - 50vw); /* centra el full-bleed sin generar overflow por scrollbars */
+      margin-right:calc(50% - 50vw);
+      overflow:hidden;              /* corta cualquier pixel fuera de la ventana */
+    }
+
+    .hero-full .carousel-inner,
+    .hero-full .carousel-inner .carousel-item{
+      width:100%;
+    }
+
+    .hero-full .carousel-inner img{
+      display:block;     /* elimina espacios en línea que a veces causan scroll */
+      width:100%;
+      max-width:100%;
+      height:520px;      /* lo que ya tenías */
+      object-fit:cover;
+    }
+    @media (max-width:768px){ .hero-full .carousel-inner img{ height:280px } }
+
+    /* Section titles */
+    h2.section-title{font-family:'Playfair Display',serif;font-size:1.7rem;margin-bottom:.6rem}
+
+    /* Services cards */
+    .service-card{border:2px solid var(--naranja-apagado);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;transition:transform .15s ease,box-shadow .15s ease}
+    .service-card:hover{transform:translateY(-6px);box-shadow:0 10px 28px rgba(11,11,11,0.08)}
+    .service-card img{width:100%;height:170px;object-fit:cover}
+    .service-card .card-body{padding:1rem}
+
+    /* Booking modal slots */
+    .slots .btn{min-width:94px}
+    .slot-ocupado{pointer-events:none;opacity:.55}
+
+    /* Sobre / Direccion spacing */
+    #sobre img{max-height:380px;object-fit:cover}
+    #direccion .ratio iframe{border-radius:10px}
+
+    footer{background:var(--negro);color:#fff;padding:28px 0;margin-top:46px}
+
+    /* Responsive tweaks */
+    @media (max-width:768px){
+      .top-rect .links{display:none}
+      .top-rect .brand img{height:56px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP RECTANGLE (logo left, links right) -->
+  <div class="top-rect" id="topRect">
+    <div class="container">
+      <div class="brand">
+        <img src="img/Logo.png" alt="Logo">
+        <div>
+          <div style="font-weight:700">White Lotus</div>
+          <div style="font-size:.85rem;color:var(--muted)">Masajes • Depilación</div>
+        </div>
+      </div>
+
+      <div class="links d-none d-md-flex align-items-center">
+        <a href="#servicios">Servicios</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#direccion">Dirección</a>
+      </div>
+
+      <div class="d-md-none">
+        <button class="btn btn-sm btn-outline-dark" data-bs-toggle="offcanvas" data-bs-target="#menuOff">Menú</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offcanvas for mobile -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="menuOff">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title">Menú</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-2">
+      <a href="#servicios" class="btn btn-light" data-bs-dismiss="offcanvas">Servicios</a>
+      <a href="#sobre" class="btn btn-light" data-bs-dismiss="offcanvas">Sobre</a>
+      <a href="#direccion" class="btn btn-light" data-bs-dismiss="offcanvas">Dirección</a>
+    </div>
+  </div>
+
+  <main>
+    <!-- HERO full-bleed: images span entire width, but fixed so no horizontal scroll -->
+    <div class="hero-full mb-4">
+      <div id="mainCarousel" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-inner">
+          <div class="carousel-item active">
+            <img src="img/depilacion-cera-min.jpg" class="d-block w-100" alt="">
+          </div>
+          <div class="carousel-item">
+            <img src="img/MASAJES-RELAJANTES.png" class="d-block w-100" alt="">
+          </div>
+          <div class="carousel-item">
+            <img src="img/MASAJES.jpg" class="d-block w-100" alt="">
+          </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#mainCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#mainCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Siguiente</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Services section -->
+      <section id="servicios" class="py-5">
+        <h2 class="section-title">Servicios</h2>
+        <p class="text-muted">Tocá un recuadro para ver los servicios y poder reservar.</p>
+
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="service-card" data-bs-toggle="collapse" data-bs-target="#cat-terapeuticos" aria-controls="cat-terapeuticos">
+              <img src="img/MASAJES.jpg" alt="Terapéuticos">
+              <div class="card-body">
+                <h5 class="mb-1">Masajes Terapéuticos</h5>
+                <p class="small text-muted mb-0">Alivio profundo y recuperación.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="service-card" data-bs-toggle="collapse" data-bs-target="#cat-deportivos" aria-controls="cat-deportivos">
+              <img src="img/MASAJES-RELAJANTES.png" alt="Deportivos">
+              <div class="card-body">
+                <h5 class="mb-1">Masajes Deportivos</h5>
+                <p class="small text-muted mb-0">Preparación y recuperación muscular.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="service-card" data-bs-toggle="collapse" data-bs-target="#cat-depilacion" aria-controls="cat-depilacion">
+              <img src="img/depilacion-cera-min.jpg" alt="Depilacion">
+              <div class="card-body">
+                <h5 class="mb-1">Depilación con Cera</h5>
+                <p class="small text-muted mb-0">Métodos profesionales y cuidadosos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category collapses (unchanged) -->
+        <div class="mt-4 collapse" id="cat-terapeuticos">
+          <div class="card card-body shadow-sm">
+            <h5>Masajes Terapéuticos</h5>
+            <div class="list-group">
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Descontracturante</strong>
+                  <div class="small text-muted">Duración: 45 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$650</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Descontracturante" data-price="655" data-duration="45">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Maderoterapia</strong>
+                  <div class="small text-muted">Duración: 60 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$750</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Maderoterapia" data-price="750" data-duration="60">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Reductores</strong>
+                  <div class="small text-muted">Duración: 60 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$1100</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Reductores" data-price="1100" data-duration="60">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Relajantes</strong>
+                  <div class="small text-muted">Duración: 45 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$500</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Relajantes" data-price="500" data-duration="45">Reservar</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 collapse" id="cat-deportivos">
+          <div class="card card-body shadow-sm">
+            <h5>Masajes Deportivos</h5>
+            <div class="list-group">
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Seguimiento y recuperación de lesiones</strong>
+                  <div class="small text-muted">Duración: 60 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$1200</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Seguimiento y recuperación de lesiones" data-price="1200" data-duration="60">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Punto gatillo</strong>
+                  <div class="small text-muted">Duración: 50 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$750</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Punto gatillo" data-price="750" data-duration="50">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Vendaje</strong>
+                  <div class="small text-muted">Duración: 45 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$450</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Vendaje" data-price="450" data-duration="45">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Alineación (Quiropraxia)</strong>
+                  <div class="small text-muted">Duración: 45 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$600</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Alineación (Quiropraxia)" data-price="600" data-duration="45">Reservar</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 collapse" id="cat-depilacion">
+          <div class="card card-body shadow-sm">
+            <h5>Depilación con Cera</h5>
+            <div class="list-group">
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Bozo y mentón</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$180</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Bozo y mentón" data-price="180" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Patillas</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$350</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Patillas" data-price="350" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Rostro completo</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$650</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Rostro completo" data-price="650" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Pierna entera</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$650</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Pierna entera" data-price="650" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Media pierna</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$500</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Media pierna" data-price="500" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Axilas</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$300</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Axilas" data-price="300" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+               <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Bikini</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$450</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Bikini" data-price="450" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Bikini y pelvis</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$600</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Bikini y pelvis" data-price="600" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Cavado</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$750</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Cavado" data-price="750" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Abdomen</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$400</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Abdomen" data-price="400" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Espalda</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$400</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Espalda" data-price="400" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Gluteos</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$400</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Gluteos" data-price="400" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Brazos completos</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$500</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Brazos completos" data-price="500" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Medio brazos</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$300</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Medio brazos" data-price="300" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Dedos pies y empeine</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$200</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Dedos pies y empeine" data-price="200" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Cintura</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$300</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Cintura" data-price="300" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Cavado integral</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$790</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Cavado integral" data-price="790" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Tira</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$250</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Tira" data-price="250" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Tira de ombligo</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$200</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Tira de ombligo" data-price="200" data-duration="00">Reservar</button>
+                </div>
+              </div>
+            </div>
+            <h5>Promos</h5>
+            <div class="list-group">
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Cavado, tira de cola y axilas</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$720</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Cavado, tira de cola y axilas" data-price="720" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Media pierna, cavado, tira de cola y axilas</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$890</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Media pierna, cavado, tira de cola y axilas" data-price="890" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>Pierna entera, cavado, tira de cola y axilas</strong>
+                  <div class="small text-muted">Duración: 00 min</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">$1100</div>
+                  <button class="btn btn-outline-primary btn-sm mt-1 reservar-btn" data-service="Pierna entera, cavado, tira de cola y axilas" data-price="1100" data-duration="00">Reservar</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Sobre mi (foto one side, text the other) -->
+      <section id="sobre" class="py-5">
+        <div class="row align-items-center g-4">
+          <div class="col-md-5">
+            <img src="img/Clienta.png" class="img-fluid rounded-3 shadow-sm" alt="Foto">
+          </div>
+          <div class="col-md-7">
+            <h2 class="section-title">Sobre mí</h2>
+            <p>Hola, soy Sofía. Empecé en el mundo de los masajes porque siempre me apasionó ayudar a las personas a sentirse mejor. Con formación en técnicas terapéuticas y deportivas, ahora también ofrezco depilación con cera utilizando productos de calidad.</p>
+            <p>Trabajo de forma personalizada y cuidada, priorizando la comodidad y los resultados. Mi objetivo es que salgas del consultorio mejor de lo que llegaste, esa es mi prioridad.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dirección y galería (map left, gallery right) -->
+      <section id="direccion" class="py-5">
+        <div class="row g-4 align-items-start">
+          <div class="col-md-6">
+            <h2 class="section-title">Dirección</h2>
+            <p class="mb-1">Parahiba 5569 bis</p>
+            <p><a href="https://www.google.com/maps/place/34%C2%B049'13.8%22S+56%C2%B010'27.1%22W/@-34.820493,-56.1767634,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-34.820493!4d-56.1741885?entry=ttu&g_ep=EgoyMDI1MTAxNC4wIKXMDSoASAFQAw%3D%3D" target="_blank" id="mapsLink" rel="noopener">Abrir en Google Maps</a></p>
+            <div class="ratio ratio-16x9 shadow-sm rounded">
+              <iframe id="mapsIframe"
+                      src="https://maps.google.com/maps?q=-34.820493,-56.1741885&z=17&output=embed"
+                      allowfullscreen
+                      loading="lazy"
+                      style="border:0;">
+              </iframe>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <h2 class="section-title d-none d-md-block">Galería</h2>
+            <div id="galleryCarousel" class="carousel slide rounded" data-bs-ride="carousel">
+              <div class="carousel-inner rounded">
+                <div class="carousel-item active">
+                  <img src="img/g1.jpg" class="d-block w-100 rounded" style="height:320px;object-fit:cover" alt="">
+                </div>
+                <div class="carousel-item">
+                  <img src="img/g2.jpg" class="d-block w-100 rounded" style="height:320px;object-fit:cover" alt="">
+                </div>
+              </div>
+              <button class="carousel-control-prev" type="button" data-bs-target="#galleryCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Anterior</span>
+              </button>
+              <button class="carousel-control-next" type="button" data-bs-target="#galleryCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Siguiente</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reserva modal (aparece cuando se presiona Reservar en cualquier servicio) -->
+      <div class="modal fade" id="bookingModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Reservar: <span id="selServiceName"></span></h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Servicio</label>
+                  <input type="text" id="serviceField" class="form-control" readonly>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Precio</label>
+                  <input type="text" id="priceField" class="form-control" readonly>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Duración (min)</label>
+                  <input type="text" id="durationField" class="form-control" readonly>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Fecha</label>
+                  <input type="date" id="bookDate" class="form-control">
+                  <div class="form-text">Días disponibles: lunes, miércoles, viernes y sábados.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Horarios disponibles</label>
+                  <div id="slotsContainer" class="d-flex flex-wrap gap-2 slots mt-2"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Tu nombre</label>
+                  <input type="text" id="clientName" class="form-control" placeholder="Nombre completo">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Teléfono</label>
+                  <input type="tel" id="clientPhone" class="form-control" placeholder="Teléfono">
+                </div>
+
+                <div class="col-12 d-flex justify-content-end">
+                  <button id="confirmBtn" class="btn btn-success">Confirmar reserva</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- container end -->
+
+  </main>
+
+  <footer>
+    <div class="container text-center">
+      <small>&copy; 2025 White Lotus — Todos los derechos reservados</small>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // ---------- UI behavior ----------
+    const topRect = document.getElementById('topRect');
+    window.addEventListener('scroll', ()=>{ if(window.scrollY > 40) topRect.classList.add('shrink'); else topRect.classList.remove('shrink'); });
+
+    // smooth anchors
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', function(e){
+        const target = document.querySelector(this.getAttribute('href'));
+        if(target){ e.preventDefault(); target.scrollIntoView({behavior:'smooth', block:'start'}); }
+      });
+    });
+
+    // ---------- Booking logic (frontend prototype using localStorage) ----------
+    // Work days: Monday(1), Wednesday(3), Friday(5), Saturday(6)
+    const WORK_DAYS = [1,3,5,6];
+    const SESSIONS = [ {start:9*60, end:11*60}, {start:13*60, end:17*60} ];
+    const SLOT_MIN = 30; // minutes slot
+
+    function timeToStr(mins){ const h = Math.floor(mins/60).toString().padStart(2,'0'); const m = (mins%60).toString().padStart(2,'0'); return `${h}:${m}`; }
+    function generateSlotsForDay(){
+      const slots = [];
+      SESSIONS.forEach(range=>{ for(let t=range.start; t<range.end; t+=SLOT_MIN) slots.push({time:timeToStr(t), mins:t}); });
+      return slots;
+    }
+
+    // storage
+    const STORAGE_KEY = 'reservas_miagenda_v1';
+    function loadBookings(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; } }
+    function saveBookings(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    // Slot rendering
+    const bookDate = document.getElementById('bookDate');
+    const slotsContainer = document.getElementById('slotsContainer');
+    let selectedSlot = null;
+
+    bookDate.addEventListener('change', ()=>{
+      const dateStr = bookDate.value; if(!dateStr) return; const d = new Date(dateStr+'T00:00');
+      const dow = d.getDay();
+      if(!WORK_DAYS.includes(dow)){ alert('Día no disponible. Elegí lunes, miércoles, viernes o sábado.'); slotsContainer.innerHTML=''; selectedSlot=null; return; }
+      renderSlots(dateStr);
+    });
+
+    function renderSlots(dateStr){
+      const slots = generateSlotsForDay();
+      const bookings = loadBookings();
+      slotsContainer.innerHTML = '';
+      slots.forEach(s=>{
+        const isOccupied = bookings.some(b => b.date===dateStr && b.time===s.time);
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline-secondary btn-sm';
+        btn.innerText = isOccupied ? (s.time + ' — Ocupado') : s.time;
+        if(isOccupied) btn.classList.add('slot-ocupado');
+        btn.dataset.time = s.time;
+        btn.addEventListener('click', ()=>{
+          if(isOccupied) return;
+          document.querySelectorAll('#slotsContainer .btn').forEach(b=>b.classList.remove('btn-primary'));
+          btn.classList.add('btn-primary');
+          selectedSlot = s.time;
+        });
+        slotsContainer.appendChild(btn);
+      });
+    }
+
+    // initialize min date
+    const today = new Date(); const minDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    bookDate.setAttribute('min', minDate.toISOString().split('T')[0]);
+
+    // when pressing any Reserva button
+    const reservarBtns = document.querySelectorAll('.reservar-btn');
+    const bookingModal = new bootstrap.Modal(document.getElementById('bookingModal'));
+
+    reservarBtns.forEach(b => b.addEventListener('click', ()=>{
+      const svc = b.dataset.service; const price = b.dataset.price; const dur = b.dataset.duration;
+      document.getElementById('serviceField').value = svc;
+      document.getElementById('priceField').value = '$'+price;
+      document.getElementById('durationField').value = dur;
+      document.getElementById('selServiceName').innerText = svc;
+      // reset
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientPhone').value = '';
+      bookDate.value = '';
+      slotsContainer.innerHTML = '';
+      selectedSlot = null;
+      bookingModal.show();
+    }));
+
+    // Confirm booking
+    document.getElementById('confirmBtn').addEventListener('click', ()=>{
+      const name = document.getElementById('clientName').value.trim();
+      const phone = document.getElementById('clientPhone').value.trim();
+      const date = bookDate.value; const service = document.getElementById('serviceField').value; const price = document.getElementById('priceField').value;
+      if(!name || !phone || !date || !selectedSlot){ alert('Completá nombre, teléfono, fecha y seleccioná un horario.'); return; }
+
+      const d = new Date(date+'T00:00'); if(!WORK_DAYS.includes(d.getDay())){ alert('Día no disponible.'); return; }
+
+      const bookings = loadBookings();
+      const conflict = bookings.some(b=> b.date===date && b.time===selectedSlot );
+      if(conflict){ alert('Lo siento, ese horario se ocupó mientras completabas. Elegí otro.'); renderSlots(date); return; }
+
+      // Save booking: store name & phone but they are never shown in the public UI. Only date/time & service are used to block others.
+      bookings.push({id:Date.now(), service, date, time:selectedSlot, price, clientName:name, clientPhone:phone});
+      saveBookings(bookings);
+
+      alert('Reserva confirmada. El horario ahora aparece como ocupado.');
+      bookingModal.hide();
+    });
+
+    // Accessibility: when modal hides, clear selection
+    document.getElementById('bookingModal').addEventListener('hidden.bs.modal', ()=>{ selectedSlot=null; document.querySelectorAll('#slotsContainer .btn').forEach(b=>b.classList.remove('btn-primary')); });
+
+    // -------------------------
+    // Parser robusto para actualizar el iframe del mapa automáticamente
+    // -------------------------
+    function toNumber(v){ return Number(v || 0); }
+
+    function dmsToDecimal(deg, min, sec, dir){
+      const d = toNumber(deg);
+      const m = toNumber(min);
+      const s = toNumber(sec);
+      let dec = d + (m/60) + (s/3600);
+      if(!dec) dec = 0;
+      if(dir && /[SWsw]/.test(dir)) dec = -Math.abs(dec);
+      return dec;
+    }
+
+    function extractDMSPair(text){
+      const t = (text||'').replace(/&deg;|°/g, '°').replace(/[“”"]/g, '"').replace(/\u00A0/g, ' ');
+      // regex para DMS con dirección (ej: 34°49'13.8"S)
+      const dmsRegex = /(\d{1,3})[^\d\w\-]{1,3}(\d{1,2})[^\d\w\-]{0,3}([\d\.]+)[^\d\w\-]{0,3}([NSEWnsew])/g;
+      const matches = Array.from(t.matchAll(dmsRegex));
+      if(matches.length >= 2){
+        const lat = matches[0];
+        const lon = matches[1];
+        const latDec = dmsToDecimal(lat[1], lat[2], lat[3], lat[4]);
+        const lonDec = dmsToDecimal(lon[1], lon[2], lon[3], lon[4]);
+        return {lat: latDec, lng: lonDec};
+      }
+      return null;
+    }
+
+    function extractLatLngNumeric(text){
+      const m = (text||'').match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
+      if(m) return {lat: Number(m[1]), lng: Number(m[2])};
+      return null;
+    }
+
+    function parseMapsHref(href){
+      if(!href) return null;
+      try {
+        const decoded = decodeURIComponent(href);
+
+        // 1) patrón !3dLAT!4dLNG (muy común en URLs de Google Maps)
+        const ex34 = decoded.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+        if(ex34) return {lat: Number(ex34[1]), lng: Number(ex34[2]), zoom: 17};
+
+        // 2) patrón @lat,lng,zoomz
+        const atMatch = decoded.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+(?:\.\d+)?)z/);
+        if(atMatch) return {lat: Number(atMatch[1]), lng: Number(atMatch[2]), zoom: Math.round(Number(atMatch[3])||17)};
+
+        // 3) q=... en querystring
+        const qMatch = decoded.match(/[?&]q=([^&]+)/);
+        if(qMatch){
+          const q = decodeURIComponent(qMatch[1]).replace(/\+/g,' ');
+          const numeric = extractLatLngNumeric(q);
+          if(numeric) return {lat: numeric.lat, lng: numeric.lng, zoom: 17};
+          const dms = extractDMSPair(q);
+          if(dms) return {lat: dms.lat, lng: dms.lng, zoom: 17};
+          return {place: q, zoom: 17};
+        }
+
+        // 4) /place/<TEXT>
+        const placeMatch = decoded.match(/\/place\/([^\/?#]+)/);
+        if(placeMatch){
+          const placeRaw = decodeURIComponent(placeMatch[1]).replace(/\+/g,' ');
+          const numeric = extractLatLngNumeric(placeRaw);
+          if(numeric) return {lat: numeric.lat, lng: numeric.lng, zoom: 17};
+          const dms = extractDMSPair(placeRaw);
+          if(dms) return {lat: dms.lat, lng: dms.lng, zoom: 17};
+          return {place: placeRaw, zoom: 17};
+        }
+
+        // 5) lat/lng anywhere
+        const numericAny = extractLatLngNumeric(decoded);
+        if(numericAny) return {lat: numericAny.lat, lng: numericAny.lng, zoom: 17};
+
+        // 6) DMS anywhere
+        const dmsAny = extractDMSPair(decoded);
+        if(dmsAny) return {lat: dmsAny.lat, lng: dmsAny.lng, zoom: 17};
+
+      } catch(e){
+        console.error('parseMapsHref error', e);
+      }
+      return null;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const mapsLink = document.getElementById('mapsLink');
+      const iframe = document.getElementById('mapsIframe');
+      if(!mapsLink || !iframe) return;
+
+      const href = mapsLink.href || '';
+      const parsed = parseMapsHref(href);
+
+      if(parsed){
+        if(parsed.lat !== undefined && parsed.lng !== undefined){
+          const z = parsed.zoom || 17;
+          iframe.src = `https://maps.google.com/maps?q=${parsed.lat},${parsed.lng}&z=${z}&output=embed`;
+          console.log('Mapa centrado en coordenadas:', parsed.lat, parsed.lng);
+          return;
+        }
+        if(parsed.place){
+          iframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(parsed.place)}&z=${parsed.zoom || 17}&output=embed`;
+          console.log('Mapa usando búsqueda por place:', parsed.place);
+          return;
+        }
+      }
+
+      // fallback: usa el texto visible de la dirección en la página
+      const direccionText = (document.querySelector('#direccion p')?.innerText || '').trim();
+      if(direccionText){
+        iframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(direccionText)}&z=17&output=embed`;
+        console.log('Mapa por fallback usando texto de la página:', direccionText);
+      }
+    });
+  </script>
+</body>
+</html>
